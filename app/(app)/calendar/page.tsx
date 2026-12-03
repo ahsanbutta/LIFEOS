@@ -39,6 +39,7 @@ export default function CalendarPage() {
   const [loading, setLoading] = useState(true);
   const [selectedDay, setSelectedDay] = useState<Date>(today);
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState<CalEvent | null>(null);
   const [error, setError] = useState("");
 
   const [title, setTitle] = useState("");
@@ -118,9 +119,16 @@ export default function CalendarPage() {
     load();
   }
 
-  async function remove(ev: CalEvent) {
-    if (!window.confirm(`Delete event "${ev.title}"?`)) return;
-    await fetch(`/api/events/${ev.id}`, { method: "DELETE" });
+  async function confirmDelete() {
+    if (!deleting) return;
+    const res = await fetch(`/api/events/${deleting.id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!json?.ok) {
+      setError(json?.error || "Could not delete event");
+      setDeleting(null);
+      return;
+    }
+    setDeleting(null);
     load();
   }
 
@@ -222,7 +230,7 @@ export default function CalendarPage() {
                       {e.description && <p className="mt-1 text-xs text-gray-600">{e.description}</p>}
                       <Badge className="mt-1">{e.type}</Badge>
                     </div>
-                    <Button variant="ghost" onClick={() => remove(e)} aria-label={`Delete ${e.title}`}>
+                    <Button variant="ghost" onClick={() => setDeleting(e)} aria-label={`Delete ${e.title}`}>
                       <Trash2 className="h-4 w-4 text-red-600" />
                     </Button>
                   </li>
@@ -287,6 +295,17 @@ export default function CalendarPage() {
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
             <Button onClick={save} disabled={!title.trim() || !start}>Create event</Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete event?">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This will permanently delete “{deleting?.title}”. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDelete}>Delete</Button>
           </div>
         </div>
       </Modal>

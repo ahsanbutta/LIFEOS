@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, Card, Input, Badge, PageHeader, EmptyState } from "@/components/ui";
+import { Button, Card, Input, Modal, Badge, PageHeader, EmptyState } from "@/components/ui";
 import { Upload, Trash2, Download, FileText } from "lucide-react";
 
 type Doc = {
@@ -29,6 +29,7 @@ export default function DocumentsPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<Doc | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
@@ -76,9 +77,16 @@ export default function DocumentsPage() {
     load();
   }
 
-  async function remove(doc: Doc) {
-    if (!window.confirm(`Delete document "${doc.name}"? This also deletes the file.`)) return;
-    await fetch(`/api/documents/${doc.id}`, { method: "DELETE" });
+  async function confirmDelete() {
+    if (!deleting) return;
+    const res = await fetch(`/api/documents/${deleting.id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!json?.ok) {
+      setError(json?.error || "Could not delete document");
+      setDeleting(null);
+      return;
+    }
+    setDeleting(null);
     load();
   }
 
@@ -161,7 +169,7 @@ export default function DocumentsPage() {
                 >
                   <Download className="h-4 w-4" /> Download
                 </a>
-                <Button variant="ghost" onClick={() => remove(doc)} aria-label={`Delete ${doc.name}`}>
+                <Button variant="ghost" onClick={() => setDeleting(doc)} aria-label={`Delete ${doc.name}`}>
                   <Trash2 className="h-4 w-4 text-red-600" />
                 </Button>
               </Card>
@@ -169,6 +177,17 @@ export default function DocumentsPage() {
           })}
         </div>
       )}
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete document?">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This will permanently delete “{deleting?.name}” and its file. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDelete}>Delete</Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

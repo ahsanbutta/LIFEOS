@@ -45,6 +45,7 @@ export default function FinancePage() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState<{ kind: "transaction" | "budget"; id: string; label: string } | null>(null);
   const [error, setError] = useState("");
 
   const [txType, setTxType] = useState<"income" | "expense">("expense");
@@ -175,15 +176,17 @@ export default function FinancePage() {
     load();
   }
 
-  async function deleteTransaction(id: string) {
-    if (!window.confirm("Delete this transaction?")) return;
-    await fetch(`/api/finance/${id}`, { method: "DELETE" });
-    load();
-  }
-
-  async function deleteBudget(id: string) {
-    if (!window.confirm("Delete this budget?")) return;
-    await fetch(`/api/budgets/${id}`, { method: "DELETE" });
+  async function confirmDelete() {
+    if (!deleting) return;
+    const url = deleting.kind === "transaction" ? `/api/finance/${deleting.id}` : `/api/budgets/${deleting.id}`;
+    const res = await fetch(url, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!json?.ok) {
+      setError(json?.error || "Could not delete");
+      setDeleting(null);
+      return;
+    }
+    setDeleting(null);
     load();
   }
 
@@ -284,7 +287,7 @@ export default function FinancePage() {
                     <span className={over ? "font-semibold text-red-600" : "text-gray-600"}>
                       {fmt(spent)} of {fmt(limit)} ({pct}%)
                     </span>
-                    <Button variant="ghost" onClick={() => deleteBudget(b.id)} aria-label={`Delete ${b.category} budget`}>
+                    <Button variant="ghost" onClick={() => setDeleting({ kind: "budget", id: b.id, label: `${b.category} budget` })} aria-label={`Delete ${b.category} budget`}>
                       <Trash2 className="h-4 w-4 text-red-600" />
                     </Button>
                   </div>
@@ -345,7 +348,7 @@ export default function FinancePage() {
                 <span className={`font-semibold ${t.type === "income" ? "text-emerald-600" : "text-red-600"}`}>
                   {t.type === "income" ? "+" : "-"}{fmt(num(t.amount))}
                 </span>
-                <Button variant="ghost" onClick={() => deleteTransaction(t.id)} aria-label="Delete transaction">
+                <Button variant="ghost" onClick={() => setDeleting({ kind: "transaction", id: t.id, label: "this transaction" })} aria-label="Delete transaction">
                   <Trash2 className="h-4 w-4 text-red-600" />
                 </Button>
               </li>
@@ -388,6 +391,17 @@ export default function FinancePage() {
             <Button onClick={saveBudget} disabled={!budgetCategory.trim() || !budgetLimit || Number(budgetLimit) <= 0}>
               Save budget
             </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete?">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This will permanently delete {deleting?.label}. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDelete}>Delete</Button>
           </div>
         </div>
       </Modal>

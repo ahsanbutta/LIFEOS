@@ -49,6 +49,7 @@ export default function TasksPage() {
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
+  const [deleting, setDeleting] = useState<Task | null>(null);
   const [error, setError] = useState("");
 
   const [title, setTitle] = useState("");
@@ -132,9 +133,16 @@ export default function TasksPage() {
     load();
   }
 
-  async function remove(task: Task) {
-    if (!window.confirm(`Delete task "${task.title}"?`)) return;
-    await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
+  async function confirmDelete() {
+    if (!deleting) return;
+    const res = await fetch(`/api/tasks/${deleting.id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!json?.ok) {
+      setError(json?.error || "Could not delete task");
+      setDeleting(null);
+      return;
+    }
+    setDeleting(null);
     load();
   }
 
@@ -227,7 +235,7 @@ export default function TasksPage() {
                 <Button variant="ghost" onClick={() => openEdit(task)} aria-label="Edit task">
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" onClick={() => remove(task)} aria-label="Delete task">
+                <Button variant="ghost" onClick={() => setDeleting(task)} aria-label="Delete task">
                   <Trash2 className="h-4 w-4 text-red-600" />
                 </Button>
               </div>
@@ -286,6 +294,17 @@ export default function TasksPage() {
             <Button onClick={save} disabled={!title.trim()}>
               {editing ? "Save changes" : "Create task"}
             </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete task?">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This will permanently delete “{deleting?.title}”. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDelete}>Delete</Button>
           </div>
         </div>
       </Modal>

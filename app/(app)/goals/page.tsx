@@ -20,6 +20,7 @@ export default function GoalsPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Goal | null>(null);
+  const [deleting, setDeleting] = useState<Goal | null>(null);
   const [error, setError] = useState("");
   const [newMilestone, setNewMilestone] = useState<Record<string, string>>({});
 
@@ -86,9 +87,16 @@ export default function GoalsPage() {
     load();
   }
 
-  async function remove(goal: Goal) {
-    if (!window.confirm(`Delete goal "${goal.title}" and its milestones?`)) return;
-    await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
+  async function confirmDelete() {
+    if (!deleting) return;
+    const res = await fetch(`/api/goals/${deleting.id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!json?.ok) {
+      setError(json?.error || "Could not delete goal");
+      setDeleting(null);
+      return;
+    }
+    setDeleting(null);
     load();
   }
 
@@ -154,7 +162,7 @@ export default function GoalsPage() {
                     <Button variant="ghost" onClick={() => openEdit(goal)} aria-label="Edit goal">
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" onClick={() => remove(goal)} aria-label="Delete goal">
+                    <Button variant="ghost" onClick={() => setDeleting(goal)} aria-label="Delete goal">
                       <Trash2 className="h-4 w-4 text-red-600" />
                     </Button>
                   </div>
@@ -274,6 +282,17 @@ export default function GoalsPage() {
             <Button onClick={save} disabled={!title.trim()}>
               {editing ? "Save changes" : "Create goal"}
             </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete goal?">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This will permanently delete “{deleting?.title}” and its milestones. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDelete}>Delete</Button>
           </div>
         </div>
       </Modal>

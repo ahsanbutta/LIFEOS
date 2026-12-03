@@ -14,6 +14,7 @@ export default function CareerPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [roadmapModal, setRoadmapModal] = useState(false);
+  const [deleting, setDeleting] = useState<Roadmap | null>(null);
   const [error, setError] = useState("");
 
   const [roadmapTitle, setRoadmapTitle] = useState("");
@@ -60,9 +61,16 @@ export default function CareerPage() {
     load();
   }
 
-  async function deleteRoadmap(id: string) {
-    if (!window.confirm("Delete this roadmap and its learning plans?")) return;
-    await fetch(`/api/career/${id}`, { method: "DELETE" });
+  async function confirmDelete() {
+    if (!deleting) return;
+    const res = await fetch(`/api/career/${deleting.id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!json?.ok) {
+      setError(json?.error || "Could not delete roadmap");
+      setDeleting(null);
+      return;
+    }
+    setDeleting(null);
     load();
   }
 
@@ -156,7 +164,7 @@ export default function CareerPage() {
                             <p className="mt-1 text-sm text-gray-600">{roadmap.description}</p>
                           )}
                         </div>
-                        <Button variant="ghost" onClick={() => deleteRoadmap(roadmap.id)} aria-label={`Delete ${roadmap.title}`}>
+                        <Button variant="ghost" onClick={() => setDeleting(roadmap)} aria-label={`Delete ${roadmap.title}`}>
                           <Trash2 className="h-4 w-4 text-red-600" />
                         </Button>
                       </div>
@@ -279,6 +287,17 @@ export default function CareerPage() {
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRoadmapModal(false)}>Cancel</Button>
             <Button onClick={saveRoadmap} disabled={!roadmapTitle.trim()}>Create roadmap</Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete roadmap?">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This will permanently delete “{deleting?.title}” and its learning plans. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDelete}>Delete</Button>
           </div>
         </div>
       </Modal>
