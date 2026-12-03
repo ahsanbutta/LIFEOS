@@ -1,8 +1,14 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
+
+/** Authenticated pages are never indexed. */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Authenticated app shell: white sidebar + topbar + content area.

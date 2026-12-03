@@ -19,25 +19,37 @@ export default function FaqAccordion({ items }: { items: FaqItem[] }) {
             className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white shadow-[0_1px_3px_rgba(13,13,24,0.05)] dark:border-slate-800 dark:bg-slate-900"
           >
             <button
+              id={`faq-button-${i}`}
               onClick={() => setOpen(isOpen ? null : i)}
               aria-expanded={isOpen}
+              aria-controls={`faq-panel-${i}`}
               className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
             >
-              <span className="text-[15px] font-semibold text-[#0D0D18] dark:text-white">
+              <span className="text-[15px] font-semibold text-lifeos-ink dark:text-white">
                 {item.q}
               </span>
               <ChevronDown
+                aria-hidden="true"
                 className={cn(
                   "h-5 w-5 shrink-0 text-slate-400 transition-transform",
                   isOpen && "rotate-180",
                 )}
               />
             </button>
-            {isOpen ? (
-              <p className="px-5 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {item.a}
-              </p>
-            ) : null}
+            {/* Answers are always rendered (hidden when closed) so they are
+                present in the HTML on first load for search engines. */}
+            <p
+              id={`faq-panel-${i}`}
+              role="region"
+              aria-labelledby={`faq-button-${i}`}
+              className={
+                isOpen
+                  ? "px-5 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
+                  : "hidden"
+              }
+            >
+              {item.a}
+            </p>
           </div>
         );
       })}

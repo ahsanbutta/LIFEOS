@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { lifeosPalette, fontFamilySans } from "./lib/site/theme.config";
 
 const config: Config = {
   darkMode: "class",
@@ -6,22 +7,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          DEFAULT: "#2563eb",
-          50: "#eff6ff",
-          100: "#dbeafe",
-          500: "#2563eb",
-          600: "#1d4ed8",
-          700: "#1e40af",
-        },
-        violet: {
-          DEFAULT: "#7c3aed",
-          500: "#7c3aed",
-          600: "#6d28d9",
-        },
+        // LifeOS brand palette — single source is lib/site/theme.config.ts.
+        // (The old `brand`/`violet` palettes were unused and removed; use
+        // Tailwind's built-in violet scale for #7c3aed/#6d28d9.)
+        lifeos: lifeosPalette,
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: [...fontFamilySans],
       },
     },
   },

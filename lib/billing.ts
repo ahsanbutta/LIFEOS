@@ -21,7 +21,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     aiMessagesPerDay: 10,
     storageMB: 100,
     features: [
-      "Tasks, notes & calendar",
+      "Tasks & calendar",
       "Habit & goal tracking",
       "10 AI assistant messages per day",
       "100 MB document storage",

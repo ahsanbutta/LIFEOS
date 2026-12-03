@@ -11,14 +11,14 @@ type ButtonSize = "sm" | "md" | "lg";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#555E9C] text-white shadow-sm hover:bg-[#3F4266] focus-visible:ring-[#555E9C] dark:bg-[#7c8cf8] dark:hover:bg-[#6b7bf0]",
+    "bg-lifeos text-white shadow-sm hover:bg-lifeos-deep focus-visible:ring-lifeos dark:bg-[#7c8cf8] dark:hover:bg-[#6b7bf0]",
   secondary:
-    "bg-[#EEEEF4] text-[#0D0D18] hover:bg-[#e0e0ec] focus-visible:ring-[#555E9C] dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700",
+    "bg-lifeos-mist text-lifeos-ink hover:bg-[#e0e0ec] focus-visible:ring-lifeos dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700",
   outline:
-    "border border-[#d8d8e6] bg-white text-[#0D0D18] hover:bg-[#F7F7FB] focus-visible:ring-[#555E9C] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
+    "border border-[#d8d8e6] bg-white text-lifeos-ink hover:bg-[#F7F7FB] focus-visible:ring-lifeos dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
   danger: "bg-red-600 text-white shadow-sm hover:bg-red-700 focus-visible:ring-red-600",
   ghost:
-    "text-[#0D0D18] hover:bg-[#EEEEF4] focus-visible:ring-[#555E9C] dark:text-slate-100 dark:hover:bg-slate-800",
+    "text-lifeos-ink hover:bg-lifeos-mist focus-visible:ring-lifeos dark:text-slate-100 dark:hover:bg-slate-800",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -59,8 +59,21 @@ export function Button({
     </>
   );
   if (href) {
+    // A disabled/loading link must not navigate: render a non-interactive
+    // span with the same styling instead of an anchor.
+    if (disabled || loading) {
+      return (
+        <span className={classes} aria-disabled="true">
+          {content}
+        </span>
+      );
+    }
     return (
-      <a href={href} className={classes} aria-disabled={disabled || loading}>
+      <a
+        href={href}
+        className={classes}
+        {...(rest as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+      >
         {content}
       </a>
     );

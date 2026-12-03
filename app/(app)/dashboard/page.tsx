@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { checkExpiries } from "@/lib/notifications";
 import {
   cn,
   daysUntil,
@@ -140,6 +141,11 @@ export default async function DashboardPage() {
       },
       select: { id: true, updatedAt: true },
     }),
+    // Generate in-app reminders (documents expiring soon, tasks due today,
+    // goals near deadline). Idempotent (24h dedupe) and best-effort — a
+    // failure here must never break the dashboard, so errors are swallowed.
+    // Appended last and not destructured above.
+    checkExpiries(userId).catch(() => []),
   ]);
 
   /* ------------------------------ Derived data ------------------------------ */
